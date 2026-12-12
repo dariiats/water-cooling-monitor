@@ -64,3 +64,6 @@ blink/
 
 # Serial logs
 logs/
+
+# Wi-Fi password and ThingsBoard access token
+include/secrets.h
