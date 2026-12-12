@@ -10,6 +10,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
+#include "semphr.h"
 
 #include "cloud.h"
 #include "log.h"
@@ -21,7 +22,7 @@
 #define RELAY_PIN               27
 
 /* 0 for low-level trigger relay modules, 1 for high-level trigger */
-#define RELAY_ACTIVE_LEVEL      0
+#define RELAY_ACTIVE_LEVEL      1
 #define RELAY_TEST_MS           500
 
 /* Variant 26: high temperature AND no coolant flow for more than 10 s -> alarm */
@@ -49,6 +50,7 @@
 #define FLOW_PERIOD_MS          1000
 #define STATUS_PERIOD_MS        5000
 #define TELEMETRY_PERIOD_MS     2000
+#define REMOTE_APPLY_TIMEOUT_MS 2000
 #define BEEP_TOGGLE_MS          250
 #define TEMP_FAULT_LIMIT        3
 #define SELFTEST_TEMP_ATTEMPTS  5
@@ -75,6 +77,7 @@ typedef enum {
     EVT_TEMPERATURE,
     EVT_TEMP_FAULT,
     EVT_FLOW,
+    EVT_REMOTE_ALARM,
 } event_type_t;
 
 typedef struct {
@@ -83,6 +86,8 @@ typedef struct {
 } sensor_event_t;
 
 static QueueHandle_t event_queue;
+static SemaphoreHandle_t remote_applied;
+static volatile bool local_alarm_active = false;
 static volatile uint32_t flow_pulses = 0;
 static volatile uint32_t flow_last_pulse_us = 0;
 static uint16_t buzzer_on_level = 0;
@@ -382,6 +387,9 @@ static void alarm_task(void *pvParameters) {
     bool no_flow_reported = false;
 
     bool alarm = false;
+    bool remote_alarm = false;
+    bool outputs_on = false;
+    bool remote_pending = false;
     bool buzzer_on = false;
     TickType_t last_status = xTaskGetTickCount();
     TickType_t last_telemetry = xTaskGetTickCount();
@@ -392,7 +400,7 @@ static void alarm_task(void *pvParameters) {
 
     for (;;) {
         TickType_t timeout = pdMS_TO_TICKS(STATUS_PERIOD_MS);
-        if (alarm) {
+        if (outputs_on) {
             int32_t left = (int32_t)(next_toggle - xTaskGetTickCount());
             timeout = left > 0 ? (TickType_t)left : 0;
         }
@@ -437,6 +445,12 @@ static void alarm_task(void *pvParameters) {
                     }
                 }
                 break;
+
+            case EVT_REMOTE_ALARM:
+                remote_alarm = evt.value > 0.5f;
+                remote_pending = true;
+                LOG("CMD", "server alarm %s", remote_alarm ? "ON" : "OFF");
+                break;
             }
         }
 
@@ -457,21 +471,34 @@ static void alarm_task(void *pvParameters) {
 
         if (new_alarm != alarm) {
             alarm = new_alarm;
+            local_alarm_active = alarm;
             if (alarm) {
-                LOG("ALARM", "ALARM ON: T = %.2f C > %.1f C and no flow for %lu s",
+                LOG("ALARM", "local ALARM ON: T = %.2f C > %.1f C and no flow for %lu s",
                     temp_c, TEMP_HIGH_ON_C, (unsigned long)(no_flow_ms / 1000));
+            } else {
+                LOG("ALARM", "local ALARM OFF: %s", flow_present ? "coolant flow restored" : "temperature back to normal");
+            }
+        }
+
+        bool want_outputs = alarm || remote_alarm;
+        if (want_outputs != outputs_on) {
+            outputs_on = want_outputs;
+            if (outputs_on) {
                 power_set(false);
                 buzzer_on = true;
                 next_toggle = now + pdMS_TO_TICKS(BEEP_TOGGLE_MS);
             } else {
-                LOG("ALARM", "ALARM OFF: %s", flow_present ? "coolant flow restored" : "temperature back to normal");
                 power_set(true);
                 buzzer_on = false;
             }
             buzzer_set(buzzer_on);
         }
+        if (remote_pending) {
+            remote_pending = false;
+            xSemaphoreGive(remote_applied);
+        }
 
-        if (alarm && (int32_t)(now - next_toggle) >= 0) {
+        if (outputs_on && (int32_t)(now - next_toggle) >= 0) {
             buzzer_on = !buzzer_on;
             buzzer_set(buzzer_on);
             next_toggle += pdMS_TO_TICKS(BEEP_TOGGLE_MS);
@@ -487,7 +514,8 @@ static void alarm_task(void *pvParameters) {
                 .flow_lpm = flow_hz / FLOW_HZ_PER_LPM,
                 .no_flow_s = no_flow_ms / 1000,
                 .alarm = alarm,
-                .power_on = !alarm,
+                .remote_alarm = remote_alarm,
+                .power_on = !outputs_on,
             };
             cloud_submit(&t);
         }
@@ -500,11 +528,20 @@ static void alarm_task(void *pvParameters) {
             } else {
                 snprintf(temp_str, sizeof(temp_str), "unknown");
             }
-            LOG("STATUS", "T = %s, flow = %.1f Hz (%.2f L/min), no flow = %lu s, alarm = %s, power = %s",
+            LOG("STATUS", "T = %s, flow = %.1f Hz (%.2f L/min), no flow = %lu s, local alarm = %s, server alarm = %s, power = %s",
                 temp_str, flow_hz, flow_hz / FLOW_HZ_PER_LPM, (unsigned long)(no_flow_ms / 1000),
-                alarm ? "ON" : "OFF", alarm ? "OFF" : "ON");
+                alarm ? "ON" : "OFF", remote_alarm ? "ON" : "OFF", outputs_on ? "OFF" : "ON");
         }
     }
+}
+
+/* Called from the cloud task: hands the server command to the alarm task and waits until it is applied */
+static bool remote_alarm_command(bool on, bool *local_alarm) {
+    xSemaphoreTake(remote_applied, 0);
+    send_event(EVT_REMOTE_ALARM, on ? 1.0f : 0.0f);
+    bool applied = xSemaphoreTake(remote_applied, pdMS_TO_TICKS(REMOTE_APPLY_TIMEOUT_MS)) == pdTRUE;
+    *local_alarm = local_alarm_active;
+    return applied;
 }
 
 /* ---------- FreeRTOS hooks ---------- */
@@ -540,7 +577,8 @@ int main(void) {
     selftest();
 
     event_queue = xQueueCreate(EVENT_QUEUE_LENGTH, sizeof(sensor_event_t));
-    if (event_queue == NULL) {
+    remote_applied = xSemaphoreCreateBinary();
+    if (event_queue == NULL || remote_applied == NULL) {
         LOG("SYSTEM", "FATAL: cannot create event queue");
         for (;;) {
         }
@@ -556,7 +594,7 @@ int main(void) {
         }
     }
 
-    cloud_start(CLOUD_TASK_PRIORITY);
+    cloud_start(CLOUD_TASK_PRIORITY, remote_alarm_command);
 
     power_set(true);
     LOG("SYSTEM", "monitoring started");
