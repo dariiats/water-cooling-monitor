@@ -1,0 +1,689 @@
+{
+  "ruleChain": {
+    "name": "Water cooling processing",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": ""
+    }
+  },
+  "metadata": {
+    "version": 16,
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Validate event",
+        "debugSettings": {
+          "failuresEnabled": true,
+          "allEnabled": false,
+          "allEnabledUntil": 1797094179789
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "function addReason(all, reason) {\n    if (all == \"\") {\n        return reason;\n    }\n    return all + \"; \" + reason;\n}\n\nfunction isNum(raw, key) {\n    var k = \"\\\"\" + key + \"\\\":\";\n    var i = raw.indexOf(k);\n    if (i < 0) {\n        return false;\n    }\n    var c = raw.substring(i + k.length(), i + k.length() + 1);\n    return \"-0123456789\".indexOf(c) >= 0;\n}\n\nfunction isStr(raw, key) {\n    return raw.indexOf(\"\\\"\" + key + \"\\\":\\\"\") >= 0;\n}\n\nvar reasons = \"\";\nvar raw = JSON.stringify(msg);\nvar nowMs = new Date().getTime();\nvar ts = parseLong(metadata.ts);\n\nif (!isNum(raw, \"schema_version\") || msg.schema_version != 1) {\n    reasons = addReason(reasons, \"schema_version must be 1\");\n}\nif (msg.device_id != metadata.deviceName) {\n    reasons = addReason(reasons, \"device_id \" + msg.device_id + \" does not match device \" + metadata.deviceName);\n}\nif (!isStr(raw, \"event_id\") || msg.event_id.indexOf(metadata.deviceName + \"-\") != 0) {\n    reasons = addReason(reasons, \"bad event_id\");\n}\nif (!isNum(raw, \"seq\") || msg.seq < 1) {\n    reasons = addReason(reasons, \"bad seq\");\n}\nif (!isStr(raw, \"source\") || [\"sensor\", \"modeled_adc\", \"simulated\"].indexOf(msg.source) < 0) {\n    reasons = addReason(reasons, \"unknown source\");\n}\n\nif (isStr(raw, \"temperature_status\") && msg.temperature_status == \"ok\") {\n    if (!isNum(raw, \"temperature\")) {\n        reasons = addReason(reasons, \"temperature is not a number\");\n    } else if (msg.temperature < -10 || msg.temperature > 150) {\n        reasons = addReason(reasons, \"temperature out of range -10..150 C\");\n    }\n    if (msg.temperature_unit != \"C\") {\n        reasons = addReason(reasons, \"temperature_unit must be C\");\n    }\n} else if (msg.temperature_status != \"fault\") {\n    reasons = addReason(reasons, \"unknown temperature_status\");\n}\n\nif (!isNum(raw, \"flow_rate\") || msg.flow_rate < 0 || msg.flow_rate > 40) {\n    reasons = addReason(reasons, \"flow_rate out of range 0..40 L/min\");\n}\nif (msg.flow_unit != \"L/min\") {\n    reasons = addReason(reasons, \"flow_unit must be L/min\");\n}\nif (!isNum(raw, \"no_flow_s\") || msg.no_flow_s < 0) {\n    reasons = addReason(reasons, \"bad no_flow_s\");\n}\n\nif (nowMs - ts > 600000) {\n    reasons = addReason(reasons, \"event older than 10 min\");\n}\nif (ts - nowMs > 30000) {\n    reasons = addReason(reasons, \"event from the future\");\n}\n\nmetadata.validation = (reasons == \"\" ? \"ok\" : reasons);\nmsg.received_at = new Date().toISOString();\nreturn {msg: msg, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 86,
+          "layoutY": 302
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Is valid?",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.temperature > 20;",
+          "tbelScript": "return metadata.validation == \"ok\";"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 255,
+          "layoutY": 189
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save valid telemetry",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 959,
+          "layoutY": 161
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Rejection record",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {rejected_event_id: \"\" + msg.event_id, rejected_reason: metadata.validation}, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 281,
+          "layoutY": 438
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save rejection record",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 0
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 386,
+          "layoutY": 678
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "Load last event",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 0
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [],
+          "serverAttributeNames": [
+            "last_boot_id",
+            "last_seq",
+            "srv_alarm",
+            "srv_temp_high",
+            "srv_no_flow_since"
+          ],
+          "latestTsKeyNames": [],
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 425,
+          "layoutY": 43
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Is new event?",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 0
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.temperature > 20;",
+          "tbelScript": "var rest = msg.event_id.substring(metadata.deviceName.length() + 1);\nvar boot = rest.substring(0, rest.indexOf(\"-\"));\nif (metadata.ss_last_boot_id == null || metadata.ss_last_boot_id != boot) {\n    return true;\n}\nreturn msg.seq > parseLong(metadata.ss_last_seq);"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 758,
+          "layoutY": 42
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Remember last event",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var rest = msg.event_id.substring(metadata.deviceName.length() + 1);\nvar boot = rest.substring(0, rest.indexOf(\"-\"));\nreturn {msg: {last_boot_id: boot, last_seq: msg.seq}, metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 850,
+          "layoutY": 298
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save last event",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 746,
+          "layoutY": 400
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Duplicate record",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {duplicate_event_id: msg.event_id}, metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 539,
+          "layoutY": 246
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save duplicate record",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 526,
+          "layoutY": 383
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Evaluate",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var TEMP_ON = 30.0;\nvar TEMP_OFF = 28.0;\nvar FLOW_MIN_LPM = 0.67;\nvar NO_FLOW_MS = 10000;\n\nvar ts = parseLong(metadata.ts);\nvar alarm = metadata.ss_srv_alarm == \"true\";\nvar tempHigh = metadata.ss_srv_temp_high == \"true\";\nvar since = (metadata.ss_srv_no_flow_since == null ? -1 : parseLong(metadata.ss_srv_no_flow_since));\nvar tempValid = msg.temperature_status == \"ok\";\n\nif (tempValid) {\n    if (!tempHigh && msg.temperature > TEMP_ON) {\n        tempHigh = true;\n    } else if (tempHigh && msg.temperature < TEMP_OFF) {\n        tempHigh = false;\n    }\n}\n\nvar flowPresent = msg.flow_rate >= FLOW_MIN_LPM;\nif (flowPresent) {\n    since = -1;\n} else if (since < 0) {\n    since = ts;\n}\nvar noFlowMs = (since < 0 ? 0 : ts - since);\n\nvar action = \"none\";\nvar reason = \"\";\nif (!alarm && tempValid && tempHigh && noFlowMs > NO_FLOW_MS) {\n    alarm = true;\n    action = \"alarm_on\";\n    reason = \"T = \" + msg.temperature + \" C > 30 C and no flow for \" + (noFlowMs / 1000) + \" s\";\n} else if (alarm && ((tempValid && !tempHigh) || flowPresent)) {\n    alarm = false;\n    action = \"alarm_off\";\n    reason = (flowPresent ? \"coolant flow restored\" : \"temperature back to normal\");\n}\n\nmetadata.action = action;\nmetadata.reason = reason;\nreturn {msg: {srv_alarm: alarm, srv_temp_high: tempHigh, srv_no_flow_since: since, srv_no_flow_s: noFlowMs / 1000},\n        metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1087,
+          "layoutY": 323
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save rule state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 835,
+          "layoutY": 520
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "Action?",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType === 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);",
+          "tbelScript": "return [metadata.action];"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 731,
+          "layoutY": 653
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create coolant alarm",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "var details = {};\ndetails.reason = metadata.reason;\nreturn details;",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "alarmType": "Coolant failure",
+          "severity": "CRITICAL",
+          "propagate": false,
+          "relationTypes": [],
+          "propagateToOwner": false,
+          "propagateToOwnerHierarchy": false,
+          "propagateToTenant": false,
+          "dynamicSeverity": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 928,
+          "layoutY": 879
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear coolant alarm",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n}\ndetails.clear_reason = metadata.reason;\nreturn details;",
+          "alarmType": "Coolant failure"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 657,
+          "layoutY": 866
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Build command",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var issued = new Date();\nvar expires = new Date();\nexpires.addSeconds(10);\nvar cmdId = \"cmd-\" + issued.getTime();\n\nmetadata.persistent = \"false\";\nmetadata.expirationTime = \"\" + expires.getTime();\nmetadata.command_id = cmdId;\nmetadata.issued_at = issued.toISOString();\nmetadata.expires_at = expires.toISOString();\n\nreturn {msg: {cmd_id: cmdId, cmd_action: metadata.action, cmd_status: \"created\",\n              cmd_issued_at: metadata.issued_at, cmd_expires_at: metadata.expires_at,\n              cmd_ack_at: \"\", cmd_duplicate: false, cmd_reason: \"\"},\n        metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1136,
+          "layoutY": 482
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "Send command to Pico",
+        "debugSettings": {
+          "failuresEnabled": true,
+          "allEnabled": false,
+          "allEnabledUntil": 1797091371569
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 10
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1222,
+          "layoutY": 784
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Command sent state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {cmd_id: metadata.command_id, cmd_status: \"sent\"},\n        metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1542,
+          "layoutY": 225
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save command state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1344,
+          "layoutY": 339
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Command ack state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {cmd_id: msg.command_id, cmd_status: msg.status, cmd_ack_at: msg.ack_at,\n              cmd_duplicate: msg.duplicate, cmd_reason: msg.reason},\n        metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1405,
+          "layoutY": 656
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save command ack",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1621,
+          "layoutY": 570
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Command unknown state",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {cmd_id: metadata.command_id, cmd_status: \"unknown\",\n              cmd_reason: \"no ACK before \" + metadata.expires_at},\n        metadata: metadata, msgType: \"POST_ATTRIBUTES_REQUEST\"};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1488,
+          "layoutY": 803
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save command unknown",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1676,
+          "layoutY": 718
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "Build RPC request",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "return {msg: {method: metadata.action,\n              params: {command_id: metadata.command_id, action: metadata.action,\n                       device_id: metadata.deviceName,\n                       issued_at: metadata.issued_at, expires_at: metadata.expires_at}},\n        metadata: metadata, msgType: msgType};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 976,
+          "layoutY": 681
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save command sent",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1718,
+          "layoutY": 354
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 3,
+        "type": "False"
+      },
+      {
+        "fromIndex": 1,
+        "toIndex": 5,
+        "type": "True"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 7,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 11,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 3,
+        "toIndex": 4,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 5,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 2,
+        "type": "True"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 9,
+        "type": "False"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 8,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 10,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 12,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 12,
+        "toIndex": 13,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 14,
+        "type": "alarm_on"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 15,
+        "type": "alarm_off"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 16,
+        "type": "alarm_off"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 16,
+        "type": "alarm_on"
+      },
+      {
+        "fromIndex": 16,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 20,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 22,
+        "type": "Failure"
+      },
+      {
+        "fromIndex": 18,
+        "toIndex": 25,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 19,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 20,
+        "toIndex": 21,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 22,
+        "toIndex": 23,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 17,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 25,
+        "toIndex": 24,
+        "type": "Success"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}
