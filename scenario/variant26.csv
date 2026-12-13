@@ -1,0 +1,43 @@
+offset_s,temperature,flow_rate,quality,expected,note
+0,24.0,3.0,ok,none,normal: flow present
+2,24.2,3.1,ok,none,
+4,24.5,2.9,ok,none,
+6,24.8,3.0,ok,none,
+8,25.0,3.2,ok,none,
+10,25.1,3.0,ok,none,
+12,25.0,3.1,ok,none,
+14,,3.0,sensor_fault,none,temperature_status=fault: accepted but T is not used by the rule
+16,24.9,2.9,ok,none,
+18,25.0,3.0,ok,none,
+20,30.0,0.0,ok,none,boundary: flow lost; T = 30.0 is not > 30
+22,30.0,0.0,ok,none,
+24,30.0,0.0,ok,none,
+26,30.0,0.0,ok,none,
+28,30.0,0.0,ok,none,
+30,30.0,0.0,ok,none,no flow for exactly 10 s: not more than 10 s
+32,30.0,0.0,ok,none,no flow for 12 s but T is not high: no alarm
+34,30.0,0.0,ok,none,
+36,29.0,3.0,ok,none,flow restored: no-flow timer reset
+38,28.5,3.1,ok,none,
+40,31.0,0.0,ok,none,alarm phase: T > 30 and flow lost; no-flow timer starts
+42,31.8,0.0,ok,none,
+44,32.5,0.0,ok,none,
+46,33.0,0.0,ok,none,
+48,33.6,0.0,ok,none,
+50,34.0,0.0,ok,none,no flow for exactly 10 s: still no alarm
+52,34.5,0.0,ok,alarm_on,no flow for 12 s > 10 s and T > 30: alarm
+54,35.0,0.0,ok,none,alarm is already on: no second command
+54,35.0,0.0,duplicate,duplicate,same event_id as previous row: stored once and no command
+56,hot,0.0,invalid_type,rejected,temperature as text: rejected with reason
+58,35.1,0.0,missing,not_sent,gap: event is skipped and seq jumps
+60,35.2,0.0,ok,none,
+62,34.8,3.0,ok,alarm_off,recovery: flow restored
+64,33.0,3.1,ok,none,
+66,31.0,3.0,ok,none,
+68,30.0,2.9,ok,none,
+70,29.0,3.0,ok,none,
+72,28.0,3.1,ok,none,
+74,27.0,3.0,ok,none,T < 28: high temperature flag cleared
+76,26.5,2.9,ok,none,
+78,26.0,3.0,ok,none,
+80,25.5,3.0,ok,none,normal again
