@@ -311,7 +311,13 @@ BOOT=sim$(date +%H%M%S)
 | Стан команди | server attributes | `cmd_id`, `cmd_action`, `cmd_status`, `cmd_issued_at`, `cmd_expires_at`, `cmd_ack_at`, `cmd_duplicate`, `cmd_reason` |
 | Аварії | alarms | тип `Coolant failure`, `details.reason`, `details.clear_reason` |
 
-Запити через [REST API](https://thingsboard.io/docs/reference/rest-api/). JWT-токен користувача, не токен пристрою:
+Запити через [REST API](https://thingsboard.io/docs/reference/rest-api/). Для них потрібен JWT-токен користувача, а не токен пристрою. Найпростіше взяти його в Profile → **Copy JWT token**. Скопійоване значення починається з `Bearer `, тому префікс треба прибрати:
+
+```bash
+read -s JWT; JWT=${JWT#Bearer }
+```
+
+Інший спосіб — отримати JWT за логіном і паролем:
 
 ```bash
 read -s TB_USER; read -s TB_PASS
@@ -333,6 +339,8 @@ curl -s -H "X-Authorization: Bearer $JWT" \
   "https://thingsboard.cloud/api/plugins/telemetry/DEVICE/$DEV/values/attributes/SERVER_SCOPE?keys=srv_alarm,srv_no_flow_s,cmd_id,cmd_status,cmd_ack_at"
 ```
 
+Реальні відповіді на ці запити після прогону сценарію (останній стан, історія, стан правила і команди, відхилені й дублікати, тривоги, запит без токена → `401`) збережено в [`docs/api_examples.txt`](docs/api_examples.txt). Значення time series API повертає рядками (`"25.5"`), атрибути — у власних типах (`false`, `0`).
+
 ## Структура репозиторію
 
 ```
@@ -352,6 +360,7 @@ scenario/
   replay.py                    відтворення сценарію в ThingsBoard через mosquitto_pub
 thingsboard/                   експорт Rule chain і дашборда
 docs/wiring.png                схема підключення
+docs/api_examples.txt          приклади відповідей REST API
 ```
 
 ## Обмеження

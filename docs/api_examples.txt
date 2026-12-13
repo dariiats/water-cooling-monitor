@@ -1,0 +1,488 @@
+### 1. Latest state: GET /plugins/telemetry/DEVICE/{id}/values/timeseries
+{
+    "temperature": [
+        {
+            "ts": 1797157144115,
+            "value": "25.5"
+        }
+    ],
+    "flow_rate": [
+        {
+            "ts": 1797157144115,
+            "value": "3.0"
+        }
+    ],
+    "source": [
+        {
+            "ts": 1797157144115,
+            "value": "simulated"
+        }
+    ],
+    "observed_at": [
+        {
+            "ts": 1797157144115,
+            "value": "2026-12-13T10:19:04.115Z"
+        }
+    ],
+    "received_at": [
+        {
+            "ts": 1797157144115,
+            "value": "2026-12-13T10:19:04.801204785Z"
+        }
+    ],
+    "event_id": [
+        {
+            "ts": 1797157144115,
+            "value": "water-cooling-01-simb1e70c8-41"
+        }
+    ]
+}
+
+### 2. History, last hour, up to 30 events
+{
+    "temperature": [
+        {
+            "ts": 1797157144115,
+            "value": "25.5"
+        },
+        {
+            "ts": 1797157142115,
+            "value": "26.0"
+        },
+        {
+            "ts": 1797157140115,
+            "value": "26.5"
+        },
+        {
+            "ts": 1797157138115,
+            "value": "27.0"
+        },
+        {
+            "ts": 1797157136115,
+            "value": "28.0"
+        },
+        {
+            "ts": 1797157134115,
+            "value": "29.0"
+        },
+        {
+            "ts": 1797157132115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157130115,
+            "value": "31.0"
+        },
+        {
+            "ts": 1797157128115,
+            "value": "33.0"
+        },
+        {
+            "ts": 1797157126115,
+            "value": "34.8"
+        },
+        {
+            "ts": 1797157124115,
+            "value": "35.2"
+        },
+        {
+            "ts": 1797157118115,
+            "value": "35.0"
+        },
+        {
+            "ts": 1797157116115,
+            "value": "34.5"
+        },
+        {
+            "ts": 1797157114115,
+            "value": "34.0"
+        },
+        {
+            "ts": 1797157112115,
+            "value": "33.6"
+        },
+        {
+            "ts": 1797157110115,
+            "value": "33.0"
+        },
+        {
+            "ts": 1797157108115,
+            "value": "32.5"
+        },
+        {
+            "ts": 1797157106115,
+            "value": "31.8"
+        },
+        {
+            "ts": 1797157104115,
+            "value": "31.0"
+        },
+        {
+            "ts": 1797157102115,
+            "value": "28.5"
+        },
+        {
+            "ts": 1797157100115,
+            "value": "29.0"
+        },
+        {
+            "ts": 1797157098115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157096115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157094115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157092115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157090115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157088115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157086115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157084115,
+            "value": "30.0"
+        },
+        {
+            "ts": 1797157082115,
+            "value": "25.0"
+        }
+    ],
+    "flow_rate": [
+        {
+            "ts": 1797157144115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157142115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157140115,
+            "value": "2.9"
+        },
+        {
+            "ts": 1797157138115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157136115,
+            "value": "3.1"
+        },
+        {
+            "ts": 1797157134115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157132115,
+            "value": "2.9"
+        },
+        {
+            "ts": 1797157130115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157128115,
+            "value": "3.1"
+        },
+        {
+            "ts": 1797157126115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157124115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157118115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157116115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157114115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157112115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157110115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157108115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157106115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157104115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157102115,
+            "value": "3.1"
+        },
+        {
+            "ts": 1797157100115,
+            "value": "3.0"
+        },
+        {
+            "ts": 1797157098115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157096115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157094115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157092115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157090115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157088115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157086115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157084115,
+            "value": "0.0"
+        },
+        {
+            "ts": 1797157082115,
+            "value": "3.0"
+        }
+    ]
+}
+
+### 3. Rule and command state: server attributes
+[
+    {
+        "lastUpdateTs": 1797157126820,
+        "key": "srv_alarm",
+        "value": false
+    },
+    {
+        "lastUpdateTs": 1797157126860,
+        "key": "cmd_action",
+        "value": "alarm_off"
+    },
+    {
+        "lastUpdateTs": 1797156939444,
+        "key": "cmd_ack_at",
+        "value": ""
+    },
+    {
+        "lastUpdateTs": 1797157138554,
+        "key": "srv_temp_high",
+        "value": false
+    },
+    {
+        "lastUpdateTs": 1797157126820,
+        "key": "srv_no_flow_s",
+        "value": 0
+    },
+    {
+        "lastUpdateTs": 1797157136876,
+        "key": "cmd_status",
+        "value": "unknown"
+    },
+    {
+        "lastUpdateTs": 1797157136876,
+        "key": "cmd_reason",
+        "value": "no ACK before 2026-12-13T10:18:56.859959316Z"
+    },
+    {
+        "lastUpdateTs": 1797157126860,
+        "key": "cmd_id",
+        "value": "cmd-1797157126859"
+    }
+]
+
+### 4. Rejected and duplicate events
+{
+    "rejected_event_id": [
+        {
+            "ts": 1797157120115,
+            "value": "water-cooling-01-simb1e70c8-29"
+        }
+    ],
+    "rejected_reason": [
+        {
+            "ts": 1797157120115,
+            "value": "temperature is not a number"
+        }
+    ],
+    "duplicate_event_id": [
+        {
+            "ts": 1797157118115,
+            "value": "water-cooling-01-simb1e70c8-28"
+        }
+    ]
+}
+
+### 5. Last 3 alarms
+{
+    "data": [
+        {
+            "id": {
+                "entityType": "ALARM",
+                "id": "c9077acb-a642-4366-8499-cf76a200d71a"
+            },
+            "createdTime": 1797157116760,
+            "tenantId": {
+                "entityType": "TENANT",
+                "id": "ad96af00-f631-11f1-b8d9-8dcd4c07ab43"
+            },
+            "customerId": null,
+            "type": "Coolant failure",
+            "originator": {
+                "entityType": "DEVICE",
+                "id": "fce32110-f631-11f1-8ce0-d7423c70ce24"
+            },
+            "severity": "CRITICAL",
+            "acknowledged": false,
+            "cleared": true,
+            "assigneeId": null,
+            "startTs": 1797157116115,
+            "endTs": 1797157116115,
+            "ackTs": 0,
+            "clearTs": 1797157126861,
+            "assignTs": 0,
+            "details": {
+                "reason": "T = 34.5 C > 30 C and no flow for 12 s",
+                "clear_reason": "coolant flow restored"
+            },
+            "propagate": false,
+            "propagateToOwner": false,
+            "propagateToOwnerHierarchy": false,
+            "propagateToTenant": false,
+            "propagateRelationTypes": [],
+            "originatorName": "water-cooling-01",
+            "originatorLabel": "water-cooling-01",
+            "originatorDisplayName": "water-cooling-01",
+            "assignee": null,
+            "name": "Coolant failure",
+            "status": "CLEARED_UNACK"
+        },
+        {
+            "id": {
+                "entityType": "ALARM",
+                "id": "25a7d89d-acf0-4152-ac1b-cf1d6f15a371"
+            },
+            "createdTime": 1797156939448,
+            "tenantId": {
+                "entityType": "TENANT",
+                "id": "ad96af00-f631-11f1-b8d9-8dcd4c07ab43"
+            },
+            "customerId": null,
+            "type": "Coolant failure",
+            "originator": {
+                "entityType": "DEVICE",
+                "id": "fce32110-f631-11f1-8ce0-d7423c70ce24"
+            },
+            "severity": "CRITICAL",
+            "acknowledged": false,
+            "cleared": true,
+            "assigneeId": null,
+            "startTs": 1797156938988,
+            "endTs": 1797156938988,
+            "ackTs": 0,
+            "clearTs": 1797157026518,
+            "assignTs": 0,
+            "details": {
+                "reason": "T = 34.5 C > 30 C and no flow for 12 s",
+                "clear_reason": "coolant flow restored"
+            },
+            "propagate": false,
+            "propagateToOwner": false,
+            "propagateToOwnerHierarchy": false,
+            "propagateToTenant": false,
+            "propagateRelationTypes": [],
+            "originatorName": "water-cooling-01",
+            "originatorLabel": "water-cooling-01",
+            "originatorDisplayName": "water-cooling-01",
+            "assignee": null,
+            "name": "Coolant failure",
+            "status": "CLEARED_UNACK"
+        },
+        {
+            "id": {
+                "entityType": "ALARM",
+                "id": "da077399-4e0d-4c97-97a1-430ced67a909"
+            },
+            "createdTime": 1797091042570,
+            "tenantId": {
+                "entityType": "TENANT",
+                "id": "ad96af00-f631-11f1-b8d9-8dcd4c07ab43"
+            },
+            "customerId": null,
+            "type": "Coolant failure",
+            "originator": {
+                "entityType": "DEVICE",
+                "id": "fce32110-f631-11f1-8ce0-d7423c70ce24"
+            },
+            "severity": "CRITICAL",
+            "acknowledged": false,
+            "cleared": true,
+            "assigneeId": null,
+            "startTs": 1797091042470,
+            "endTs": 1797091042470,
+            "ackTs": 0,
+            "clearTs": 1797093206053,
+            "assignTs": 0,
+            "details": {
+                "reason": "T = 35.0 C > 30 C and no flow for 145 s",
+                "clear_reason": "temperature back to normal"
+            },
+            "propagate": false,
+            "propagateToOwner": false,
+            "propagateToOwnerHierarchy": false,
+            "propagateToTenant": false,
+            "propagateRelationTypes": [],
+            "originatorName": "water-cooling-01",
+            "originatorLabel": "water-cooling-01",
+            "originatorDisplayName": "water-cooling-01",
+            "assignee": null,
+            "name": "Coolant failure",
+            "status": "CLEARED_UNACK"
+        }
+    ],
+    "totalPages": 5,
+    "totalElements": 14,
+    "hasNext": true
+}
+
+### 6. Without token: HTTP status
+401
