@@ -29,8 +29,13 @@ pico_sdk_init()
 set(FREERTOS_KERNEL_PATH ${CMAKE_CURRENT_LIST_DIR}/lib/FreeRTOS-Kernel)
 include(FreeRTOS_Kernel_import.cmake)
 
+if (NOT EXISTS ${CMAKE_CURRENT_LIST_DIR}/include/secrets.h)
+    message(FATAL_ERROR "include/secrets.h is missing: copy include/secrets.example.h to include/secrets.h and fill it in")
+endif()
+
 add_executable(${PROJECT_NAME}
     src/main.c
+    src/cloud.c
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
@@ -41,13 +46,15 @@ target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
 
 target_link_libraries(${PROJECT_NAME}
     pico_stdlib
+    hardware_pwm
+    hardware_adc
+    pico_rand
+    pico_cyw43_arch_lwip_threadsafe_background
+    pico_lwip_mqtt
+    pico_lwip_sntp
     FreeRTOS-Kernel
     FreeRTOS-Kernel-Heap4
 )
-
-if (PICO_CYW43_SUPPORTED)
-    target_link_libraries(${PROJECT_NAME} pico_cyw43_arch_none)
-endif()
 
 pico_enable_stdio_usb(${PROJECT_NAME} 1)
 pico_enable_stdio_uart(${PROJECT_NAME} 0)
