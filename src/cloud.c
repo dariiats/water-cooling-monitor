@@ -235,6 +235,15 @@ static void sntp_start(void) {
     LOG("TIME", "SNTP started, server %s", NTP_SERVER);
 }
 
+/* lwIP rejects mqtt_client_connect() with ERR_ISCONN until the old attempt is closed */
+static void mqtt_reset(void) {
+    cyw43_arch_lwip_begin();
+    mqtt_disconnect(mqtt);
+    cyw43_arch_lwip_end();
+    mqtt_connecting = false;
+    mqtt_connected = false;
+}
+
 static bool mqtt_connect_broker(void) {
     dns_done = false;
     dns_ok = false;
@@ -273,11 +282,13 @@ static bool mqtt_connect_broker(void) {
 
     if (!wait_flag(&mqtt_connecting, false, MQTT_CONNECT_TIMEOUT_MS)) {
         LOG("MQTT", "no answer from broker in %d s", MQTT_CONNECT_TIMEOUT_MS / 1000);
+        mqtt_reset();
         return false;
     }
     mqtt_status_changed = false;
     if (!mqtt_connected) {
         LOG("MQTT", "connection refused, status %d (5 = wrong access token)", (int)mqtt_last_status);
+        mqtt_reset();
         return false;
     }
     LOG("MQTT", "connected to ThingsBoard Cloud as %s", DEVICE_ID);
@@ -562,7 +573,7 @@ static void cloud_task(void *pvParameters) {
         if (!wifi_link_up()) {
             if (mqtt_connected) {
                 LOG("WIFI", "link lost, MQTT offline, telemetry is buffered");
-                mqtt_connected = false;
+                mqtt_reset();
             }
             if (!wifi_connect()) {
                 vTaskDelay(pdMS_TO_TICKS(RETRY_DELAY_MS));
