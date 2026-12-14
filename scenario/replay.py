@@ -91,9 +91,8 @@ def main():
 
     out(f"scenario {Path(args.csv).name}: {len(rows)} rows, boot_id {boot}, "
         f"{'fast' if args.fast else 'real time'}{', dry run' if args.dry_run else ''}")
-    out(f"{'offset':>6}  {'seq':>3}  {'event_id':<36} {'T':>5} {'flow':>5}  {'quality':<12} expected")
+    out(f"{'seq':>3}  {'offset':>6}  {'event_id':<36} {'T':>5} {'flow':>5}  {'quality':<12} expected")
 
-    seq = 0
     no_flow_since = None
     last_payload = None
     last_event_id = ""
@@ -108,10 +107,10 @@ def main():
                 time.sleep(delay)
 
         quality = row["quality"]
+        seq = int(row["seq"])
         if quality == "duplicate":
             payload, event_id = last_payload, last_event_id
         else:
-            seq += 1
             event_id = f"{DEVICE_ID}-{boot}-{seq}"
             if float(row["flow_rate"]) >= FLOW_PRESENT_LPM:
                 no_flow_since = None
@@ -130,7 +129,7 @@ def main():
             failed += 1
             status += "  SEND FAILED"
 
-        out(f"{row['offset_s']:>6}  {seq:>3}  {event_id:<36} {row['temperature'] or '-':>5} "
+        out(f"{seq:>3}  {row['offset_s']:>6}  {event_id:<36} {row['temperature'] or '-':>5} "
             f"{row['flow_rate']:>5}  {quality:<12} {status}")
 
         if quality not in ("duplicate", "missing"):
